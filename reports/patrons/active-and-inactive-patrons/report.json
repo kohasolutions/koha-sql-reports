@@ -1,0 +1,14 @@
+{
+  "slug": "active-and-inactive-patrons",
+  "group": "patrons",
+  "title": "Active and inactive patrons",
+  "summary": "Of the patrons with a current membership, how many borrowed something since a chosen date and how many did not, by library and patron category.",
+  "audience": "everyone",
+  "parameters": [
+    {
+      "placeholder": "Active since|date",
+      "sample": "2026-10-01",
+      "prompt": "a patron who borrowed or renewed on or after this day is active"
+    }
+  ]
+}

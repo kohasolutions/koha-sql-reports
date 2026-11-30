@@ -1,0 +1,24 @@
+{
+  "slug": "circulation-by-hour-and-weekday",
+  "group": "circulation",
+  "title": "Busiest hours and days at the desk",
+  "summary": "Checkouts, renewals and returns at one library for each weekday and hour of the day: when the desk is busy, for staffing and opening hours.",
+  "audience": "everyone",
+  "parameters": [
+    {
+      "placeholder": "Library|branches",
+      "sample": "CPL",
+      "prompt": "the library (pick from the list Koha shows)"
+    },
+    {
+      "placeholder": "From|date",
+      "sample": "2026-09-01",
+      "prompt": "first day of the period"
+    },
+    {
+      "placeholder": "To|date",
+      "sample": "2026-11-07",
+      "prompt": "last day of the period (included)"
+    }
+  ]
+}

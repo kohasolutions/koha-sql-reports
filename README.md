@@ -6,7 +6,7 @@ Every report is checked by running it through Koha's own report engine before ea
 
 [![Checks](https://github.com/kohasolutions/koha-sql-reports/actions/workflows/ci.yml/badge.svg)](https://github.com/kohasolutions/koha-sql-reports/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/kohasolutions/koha-sql-reports)](https://github.com/kohasolutions/koha-sql-reports/releases)
-[![Tested on Koha 26.05](https://img.shields.io/badge/tested%20on-Koha%2026.05-2ea44f)](TESTED.md)
+[![Tested on Koha 26.11](https://img.shields.io/badge/tested%20on-Koha%2026.11-2ea44f)](TESTED.md)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ## Who this is for
@@ -33,16 +33,20 @@ Each report's own page explains its columns, what it asks for, and anything to w
 
 | Report | What it answers | Asks for |
 |---|---|---|
+| [Busiest hours and days at the desk](reports/circulation/circulation-by-hour-and-weekday/) | Checkouts, renewals and returns at one library for each weekday and hour of the day: when the desk is busy, for staffing and opening hours. | Library, From, To |
 | [Checkouts, renewals and returns by month](reports/circulation/circulation-by-month/) | Monthly totals of checkouts, renewals and returns at one library for a period: the numbers most annual reports ask for. | Library, From, To |
 | [Current loans by library](reports/circulation/current-loans-by-library/) | How many items are on loan right now at each library, and how many of those are overdue. | — |
 | [Items never borrowed](reports/circulation/items-never-borrowed/) | Copies at one library that have never been checked out, oldest first: candidates for weeding or promotion. | Library |
 | [Most borrowed titles in a period](reports/circulation/most-borrowed-titles/) | The 50 titles checked out most often between two dates, across all libraries. | From, To |
 | [Overdue items with patron contact details](reports/circulation/overdue-items-with-contact/) 🔒 | Every overdue loan at one library, with the patron's card number, email and phone, oldest first. | Library |
+| [Most borrowed authors in a period](reports/circulation/top-authors/) | The 50 authors whose books were checked out most often between two dates, across all libraries, with how many of their titles were borrowed. | From, To |
 
 ### Collection
 
 | Report | What it answers | Asks for |
 |---|---|---|
+| [Collection size on a past date](reports/collection/collection-as-at-date/) | How many copies each library held of each item type at the end of a chosen day, rebuilt from the dates every item carries: run it for two dates to compare. | On date |
+| [Collection by Dewey class](reports/collection/collection-by-dewey-class/) | How many copies each library holds in each of the ten Dewey main classes (000 to 900), how many are on loan, and how often they have been borrowed. | — |
 | [Collection size by library, item type and collection](reports/collection/collection-by-item-type/) | How many copies each library holds, by item type and collection code, and how many are on loan now. | — |
 | [Items without a barcode](reports/collection/items-without-barcode/) | Copies that have no barcode, so they cannot be checked out at the desk. | — |
 | [Items without a call number](reports/collection/items-without-call-number/) | Copies at one library with no call number, so patrons cannot find them on the shelf. | Library |
@@ -54,6 +58,7 @@ Each report's own page explains its columns, what it asks for, and anything to w
 
 | Report | What it answers | Asks for |
 |---|---|---|
+| [Active and inactive patrons](reports/patrons/active-and-inactive-patrons/) | Of the patrons with a current membership, how many borrowed something since a chosen date and how many did not, by library and patron category. | Active since |
 | [New patrons in a period](reports/patrons/new-patrons/) | How many patrons joined between two dates, by library and patron category. | From, To |
 | [Patrons by library and category](reports/patrons/patrons-by-category/) | How many patrons each library has in each category, split into current and expired memberships. | — |
 | [Patrons whose membership expires soon](reports/patrons/patrons-expiring-soon/) 🔒 | Patrons whose membership expires within the next N days, with contact details, soonest first. | Days ahead |
@@ -72,7 +77,7 @@ Each report's own page explains its columns, what it asks for, and anything to w
 | [Outstanding charges by patron](reports/money/fines-outstanding-by-patron/) 🔒 | Every patron who owes money, how much, and the date of their oldest unpaid charge, largest first. | — |
 | [Payments collected in a period](reports/money/payments-collected/) | Money collected between two dates, by library and payment type: for reconciling the cash desk. | From, To |
 
-18 reports. 🔒 = the results include patrons' personal details: staff use only.
+23 reports. 🔒 = the results include patrons' personal details: staff use only.
 <!-- index:end -->
 
 ## The report generator
@@ -91,7 +96,7 @@ else console.log(r.problems)
 
 It can only make a `SELECT`. Every column, filter, group and total of every subject is run through Koha's own report
 engine before a release, then checked against data whose answer is known: [GENERATOR-TESTED.md](GENERATOR-TESTED.md).
-Install it from a release: `npm install https://github.com/kohasolutions/koha-sql-reports/releases/download/v1.1.0/koha-sql-reports-1.1.0.tgz`
+Install it from a release: `npm install https://github.com/kohasolutions/koha-sql-reports/releases/download/v1.2.0/koha-sql-reports-1.2.0.tgz`
 
 ## How the reports are checked
 
@@ -112,8 +117,8 @@ Koha's database schema.
 
 | Check | Koha versions |
 |---|---|
-| Run through Koha's report engine on real data | **26.05.02** (MariaDB 11.8): see [`TESTED.md`](TESTED.md) |
-| Every `table.column` exists in Koha's database schema | the latest release of **23.11, 24.05, 24.11, 25.05, 25.11 and 26.05**, on every push |
+| Run through Koha's report engine on real data | **26.11.00** (MariaDB 11.8): see [`TESTED.md`](TESTED.md) |
+| Every `table.column` exists in Koha's database schema | the latest release of **23.11, 24.05, 24.11, 25.05, 25.11, 26.05 and 26.11**, on every push |
 
 The reports use plain SQL that runs on MariaDB and MySQL 8. If a report fails on your Koha version, please
 [open an issue](https://github.com/kohasolutions/koha-sql-reports/issues/new/choose) with the version and the error
@@ -129,7 +134,7 @@ Koha shows.
 | *SQL error: Unknown column '…'* | Your Koha version names a column differently | Check [`TESTED.md`](TESTED.md) and open an issue with your Koha version |
 | The report runs but shows no rows | Nothing matches the library or period you picked | Try a wider date range or another library |
 
-(Messages as written in Koha 26.05's `reports/guided_reports_start.tt`.)
+(Messages as written in Koha 26.11's `reports/guided_reports_start.tt`.)
 
 ## Adding or changing a report
 

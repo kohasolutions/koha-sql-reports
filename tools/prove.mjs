@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { compile, kohaRefuses } from '../src/compile.ts'
 import { SUBJECTS } from '../src/model.ts'
 import { OPS, groupId, groupable, isDate, read } from '../src/spec.ts'
-import { EXPECT, ONE_NAME, SAME, SETUP, TABLES } from './fixtures.mjs'
+import { EXPECT, KNOWN, ONE_NAME, SAME, SETUP, TABLES } from './fixtures.mjs'
 import { ROOT, loadReports, placeholders } from './lib.mjs'
 
 const CONTAINER = process.env.KOHA_CONTAINER ?? 'koha-koha-1'
@@ -108,6 +108,15 @@ for (const [slug] of ONE_NAME) {
   jobs.push({ id: `${slug} one name`, sql: ready.get(slug).sql, names, values: names.map(ANSWER), rows: true })
 }
 
+for (const [what, slug, values] of KNOWN) {
+  const names = placeholders(ready.get(slug).sql)
+  if (names.length !== values.length) throw new Error(`${what}: ${slug} asks for ${names.length} values, KNOWN gives ${values.length}`)
+  jobs.push({ id: `known: ${what}`, sql: ready.get(slug).sql, names, values, rows: true })
+}
+// rebuilt for today, the collection is the collection now: the same totals as collection-by-item-type, on all of this Koha
+jobs.push({ id: 'collection-as-at-date today', sql: ready.get('collection-as-at-date').sql, names: placeholders(ready.get('collection-as-at-date').sql), values: ['DAY:0'], rows: true })
+jobs.push({ id: 'collection-by-item-type now', sql: ready.get('collection-by-item-type').sql, names: [], values: [], rows: true })
+
 const tmp = mkdtempSync(join(tmpdir(), 'koha-prove-'))
 const sh = (a) => execFileSync('docker', a, { encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] })
 let out
@@ -157,8 +166,17 @@ for (const [slug, start, want] of ONE_NAME) {
   const got = (byId.get(`${slug} one name`)?.rows ?? []).filter((r) => start.every((v, i) => r[i] === v))
   if (text(got.map(text).sort()) !== text(want.map(text).sort())) bad.push(`${slug}, two with one name:\n    got  ${text(got)}\n    want ${text(want)}`)
 }
+for (const [what, , , start, want] of KNOWN) {
+  const got = (byId.get(`known: ${what}`)?.rows ?? []).filter((r) => !start || start.every((v, i) => r[i] === v))
+  if (text(got) !== text(want)) bad.push(`${what}:\n    got  ${text(got)}\n    want ${text(want)}`)
+}
+{
+  const sum = (rows, copies) => { const m = new Map(); for (const r of rows ?? []) { const k = text([r[0], r[1]]); m.set(k, (m.get(k) ?? 0) + Number(r[copies])) } return text([...m].sort()) }
+  const [asAt, now] = [sum(byId.get('collection-as-at-date today')?.rows, 2), sum(byId.get('collection-by-item-type now')?.rows, 3)]
+  if (asAt !== now || asAt === '[]') bad.push(`collection-as-at-date for today is not collection-by-item-type:\n    ${asAt.slice(0, 300)}\n    ${now.slice(0, 300)}`)
+}
 for (const b of bad.slice(0, 25)) console.error(`✗ ${b}`)
-const line = `${COVERAGE} reports covering every column, filter, group and total; ${RANDOM} made-up reports; ${Object.keys(SUBJECTS).length} subjects with every join; ${EXPECT.length} reports against known data; ${SAME.length} the same as a ready report; ${ONE_NAME.length} ready reports with two libraries of one name`
+const line = `${COVERAGE} reports covering every column, filter, group and total; ${RANDOM} made-up reports; ${Object.keys(SUBJECTS).length} subjects with every join; ${EXPECT.length} reports against known data; ${SAME.length} the same as a ready report; ${ONE_NAME.length} ready reports with two libraries of one name; ${KNOWN.length} new ready reports against known data; the collection rebuilt for today is the collection now`
 console.log(`Koha ${out.koha_version}, ${out.db_version}: ${line}. ${bad.length ? `${bad.length} FAILED` : 'All pass; nothing left in Koha.'}`)
 if (bad.length) process.exit(1)
 if (process.argv.includes('--write')) writeFileSync(join(ROOT, 'GENERATOR-TESTED.md'), `# The report generator, tested\n\nWritten by \`node tools/prove.mjs --write\`, never by hand.\n\n| Koha | Database | Date | Result |\n|---|---|---|---|\n| ${out.koha_version} | ${out.db_version} | ${new Date().toISOString().slice(0, 10)} | ${line}: all pass |\n`)

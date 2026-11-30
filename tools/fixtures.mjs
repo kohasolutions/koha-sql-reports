@@ -142,3 +142,78 @@ export const SAME = [
   ['records-without-items', [0, 1, 2, 4]],
   ['circulation-by-month'],
 ]
+
+// Rows for the ready reports added in 1.2.0, in their own libraries (ZZP4 'Proof Four', ZZP5 'Proof Five') so the
+// generator's answers above do not move. Activity for top-authors and the hour/weekday report is in January 2030, a
+// month no other row is in.
+const at = (days, time) => `TIMESTAMP(${D(days)}, '${time}')`
+const copy = (v, b, barcode, home, o = {}) => [
+  `INSERT INTO items (biblionumber, biblioitemnumber, barcode, homebranch, holdingbranch, itype, dateaccessioned, withdrawn, withdrawn_on, itemlost, itemlost_on, itemcallnumber, issues, onloan) VALUES (@${b}, @${b}i, '${barcode}', '${home}', '${home}', 'ZZI', ${o.added === undefined ? D(-100) : o.added === null ? 'NULL' : D(o.added)}, ${o.withdrawn ? 1 : 0}, ${o.withdrawn ?? 'NULL'}, ${o.lost ? 1 : 0}, ${o.lost ?? 'NULL'}, ${o.call ? `'${o.call}'` : 'NULL'}, ${o.issues ?? 0}, ${o.onloan ? D(5) : 'NULL'})`,
+  `SET @${v} = LAST_INSERT_ID()`,
+]
+const gone = (n, barcode, o) => `INSERT INTO deleteditems (itemnumber, biblionumber, biblioitemnumber, barcode, homebranch, holdingbranch, itype, dateaccessioned, withdrawn, withdrawn_on, deleted_on) VALUES (@gone + ${n}, @goneb, @goneb, '${barcode}', 'ZZP4', 'ZZP4', 'ZZI', ${D(o.added)}, ${o.withdrawn ? 1 : 0}, ${o.withdrawn ?? 'NULL'}, ${o.deleted})`
+const person = (v, card, o = {}) => [
+  `INSERT INTO borrowers (cardnumber, surname, firstname, branchcode, categorycode, dateenrolled, dateexpiry) VALUES ('${card}', 'P5', '${v}', 'ZZP4', 'ZZC', ${D(-400)}, ${o.expiry === undefined ? D(30) : o.expiry === null ? 'NULL' : D(o.expiry)})`,
+  `SET @${v} = LAST_INSERT_ID()`,
+]
+const stat = (when, type, o = {}) => `INSERT INTO statistics (datetime, branch, type, itemnumber, itemtype, borrowernumber) VALUES (${when}, '${o.branch ?? 'ZZP4'}', '${type}', ${o.item ?? 'NULL'}, 'ZZI', ${o.p ?? 'NULL'})`
+SETUP.push(
+  "INSERT INTO branches (branchcode, branchname) VALUES ('ZZP4', 'Proof Four'), ('ZZP5', 'Proof Five')",
+  ...biblio('b6', 'Proof stock', 'Z. Proofauthor'), ...biblio('b7', 'Proof stock two', 'Z. Proofauthor'), ...biblio('b8', 'Proof other', 'Y. Other'), ...biblio('b9', 'Proof anonymous', ''),
+  // collection on a past day, asked for D-51, D-50 and today
+  ...copy('sa', 'b6', 'ZZS1', 'ZZP4'), // always there
+  ...copy('sb', 'b6', 'ZZS2', 'ZZP4', { added: -50 }), // added on D-50: there at its end
+  ...copy('sc', 'b6', 'ZZS3', 'ZZP4', { withdrawn: at(-50, '10:00:00') }), // withdrawn during D-50: gone at its end
+  ...copy('sd', 'b6', 'ZZS4', 'ZZP4', { lost: at(-20, '08:00:00') }), // lost on D-20
+  ...copy('se', 'b6', 'ZZS5', 'ZZP4', { added: null }), // no date added: there on every day
+  ...copy('sf', 'b6', 'ZZS6', 'ZZP4', { withdrawn: 'NULL' }), // withdrawn, date unknown: never there
+  gone(1, 'ZZS7', { added: -200, deleted: at(-30, '12:00:00') }), // deleted on D-30
+  gone(2, 'ZZS8', { added: -200, deleted: at(-50, '23:00:00') }), // deleted during D-50
+  gone(3, 'ZZS9', { added: -200, deleted: at(-60, '12:00:00'), withdrawn: at(-70, '12:00:00') }), // gone long before
+  // Dewey classes at ZZP5
+  ...copy('da', 'b7', 'ZZD1', 'ZZP5', { call: '823.912 ORW', issues: 3, onloan: true }),
+  ...copy('db', 'b7', 'ZZD2', 'ZZP5', { call: '800 A', issues: 1 }),
+  ...copy('dc', 'b7', 'ZZD3', 'ZZP5', { call: '005.133 KER', issues: 2 }),
+  ...copy('dd', 'b7', 'ZZD4', 'ZZP5', { call: 'F ORW' }),
+  ...copy('de', 'b7', 'ZZD5', 'ZZP5', { call: '82 X' }), // two digits: not Dewey
+  ...copy('df', 'b7', 'ZZD6', 'ZZP5'), // no call number
+  ...copy('dg', 'b7', 'ZZD7', 'ZZP5', { call: '900 W', withdrawn: at(-1, '12:00:00') }), // withdrawn: not held
+  // patrons at ZZP4, active since D-10
+  ...person('pa', 'ZZA1'), ...person('pb', 'ZZA2'), ...person('pc', 'ZZA3'), ...person('pd', 'ZZA4'), ...person('pe', 'ZZA5'),
+  ...person('pf', 'ZZA6', { expiry: -1 }), ...person('pg', 'ZZA7', { expiry: null }),
+  stat(at(-5, '10:00:00'), 'issue', { p: '@pa', item: '@sa' }), stat(at(-4, '10:00:00'), 'issue', { p: '@pa', item: '@sb' }),
+  "INSERT INTO issues (borrowernumber, itemnumber, date_due, branchcode, issuedate) VALUES (@pa, @sb, NOW() + INTERVAL 5 DAY, 'ZZP4', NOW())",
+  stat(at(-10, '00:00:00'), 'renew', { p: '@pb', item: '@sa' }), // the first second of the day asked for
+  stat(at(-11, '23:59:59'), 'issue', { p: '@pc', item: '@sa' }), // the last second before it
+  "INSERT INTO issues (borrowernumber, itemnumber, date_due, branchcode, issuedate) VALUES (@pd, @se, NOW() + INTERVAL 5 DAY, 'ZZP4', NOW() - INTERVAL 90 DAY)",
+  stat(at(-3, '10:00:00'), 'return', { p: '@pe', item: '@sa' }), // a return is not borrowing
+  stat(at(-3, '11:00:00'), 'issue', { p: '@pf', item: '@sa' }), // expired: not counted at all
+  // top authors and the hour/weekday report: January 2030 (7 Jan is a Monday, 13 Jan a Sunday)
+  ...copy('ta', 'b7', 'ZZT1', 'ZZP4'), ...copy('tb', 'b8', 'ZZT2', 'ZZP4'), ...copy('tc', 'b9', 'ZZT3', 'ZZP4'),
+  stat("'2030-01-07 09:15:00'", 'issue', { item: '@sa' }), // Z. Proofauthor, Proof stock
+  stat("'2030-01-07 09:59:59'", 'return', { item: '@sa' }),
+  stat("'2030-01-07 10:00:00'", 'renew', { item: '@ta' }), // a renewal is not a checkout of the author
+  stat("'2030-01-07 09:20:00'", 'payment'),
+  stat("'2030-01-11 15:00:00'", 'return', { item: '@ta' }), // a Friday: by name it would come before Monday
+  stat("'2030-01-13 23:30:00'", 'onsite_checkout', { item: '@ta' }), // on-site checkouts are checkouts at the desk, not in top authors
+  stat("'2030-01-20 12:00:00'", 'issue', { item: '@ta', branch: 'ZZP5' }), // Z. Proofauthor, Proof stock two; another library
+  stat("'2030-01-31 23:59:59'", 'issue', { item: '@tb', branch: 'ZZP5' }), // Y. Other, the last second of the period
+  stat("'2030-02-01 00:00:00'", 'issue', { item: '@tb', branch: 'ZZP5' }), // the day after: not in it
+  stat("'2030-01-21 12:00:00'", 'issue', { item: '@tc', branch: 'ZZP5' }), // no author: left out
+  stat("'2030-01-22 12:00:00'", 'issue', { item: '@sb', branch: 'ZZP5' }), // Z. Proofauthor again: 2 titles, 3 checkouts
+)
+
+/** Ready reports with rows known from the sample data: [what it proves, report, values Koha asks for, the first columns of the rows kept (null: every row), the rows] */
+export const KNOWN = [
+  ['collection on D-51: withdrawn, lost and deleted later are there', 'collection-as-at-date', [`DAY:-51`], ['Proof Four'], [['Proof Four', 'Proof book', '9']]],
+  ['collection on D-50: added that day in, withdrawn and deleted that day out', 'collection-as-at-date', [`DAY:-50`], ['Proof Four'], [['Proof Four', 'Proof book', '8']]],
+  ['collection today: what is in the catalogue now', 'collection-as-at-date', [`DAY:0`], ['Proof Four'], [['Proof Four', 'Proof book', '6']]],
+  ['Dewey: the class from the first three digits, the rest on Other, withdrawn not held', 'collection-by-dewey-class', [], ['Proof Five'], [
+    ['Proof Five', '000', 'Computer science, information and general works', '1', '0', '2'],
+    ['Proof Five', '800', 'Literature', '2', '1', '4'],
+    ['Proof Five', 'Other', 'No Dewey number', '3', '0', '0'],
+  ]],
+  ['active since D-10: a first-second renewal and a loan now count; a return and the second before do not; expired left out', 'active-and-inactive-patrons', ['DAY:-10'], ['Proof Four'], [['Proof Four', 'Proof patrons', '6', '3', '3']]],
+  ['top authors: two titles of one author together; renewals, on-site, the day after and no author left out', 'top-authors', ['2030-01-01', '2030-01-31'], null, [['Z. Proofauthor', '2', '3'], ['Y. Other', '1', '1']]],
+  ['hour and weekday: the hour a second before ten is nine, in week order (Monday, Friday, Sunday), other libraries and payments left out', 'circulation-by-hour-and-weekday', ['ZZP4', '2030-01-01', '2030-01-31'], null, [['Monday', '09:00', '1', '0', '1'], ['Monday', '10:00', '0', '1', '0'], ['Friday', '15:00', '0', '0', '1'], ['Sunday', '23:00', '1', '0', '0']]],
+]

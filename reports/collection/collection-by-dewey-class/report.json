@@ -1,0 +1,8 @@
+{
+  "slug": "collection-by-dewey-class",
+  "group": "collection",
+  "title": "Collection by Dewey class",
+  "summary": "How many copies each library holds in each of the ten Dewey main classes (000 to 900), how many are on loan, and how often they have been borrowed.",
+  "audience": "everyone",
+  "parameters": []
+}

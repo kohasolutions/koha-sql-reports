@@ -38,7 +38,7 @@ for my $r ( @{ $input->{reports} } ) {
 
     my @names  = map { $_->{placeholder} } @{ $r->{parameters} // [] };
     my @values = map { $_->{sample} } @{ $r->{parameters} // [] };
-    my $sql    = eval { ( $report->prep_report( \@names, \@values ) )[0] };
+    my $sql    = eval { ( $report->prep_report( \@names, \@values, { run_type => 'foreground' } ) )[0] };
     if ( my $e = $@ ) {
         $res{error} = "prep_report failed: $e";
         push @results, \%res;
