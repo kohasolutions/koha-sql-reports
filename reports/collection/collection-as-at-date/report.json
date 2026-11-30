@@ -1,0 +1,14 @@
+{
+  "slug": "collection-as-at-date",
+  "group": "collection",
+  "title": "Collection size on a past date",
+  "summary": "How many copies each library held of each item type at the end of a chosen day, rebuilt from the dates every item carries: run it for two dates to compare.",
+  "audience": "everyone",
+  "parameters": [
+    {
+      "placeholder": "On date|date",
+      "sample": "2026-10-15",
+      "prompt": "the day to count the collection on (its end)"
+    }
+  ]
+}

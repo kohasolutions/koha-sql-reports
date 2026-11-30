@@ -42,7 +42,11 @@ if ( !$setup_error ) {
         if ( !$valid ) {
             $res{error} = 'Koha refuses to save it: ' . JSON->new->encode($errors);
         } else {
-            my ($sql) = eval { $report->prep_report( [ @{ $r->{names} } ], [ @{ $r->{values} } ] ) };
+            # DAY:<n> is a date n days from the database's own today, so a fixture written with CURDATE() and its answer agree
+            for my $v ( @{ $r->{values} } ) {
+                $v = $dbh->selectrow_array( 'SELECT CURDATE() + INTERVAL ? DAY', undef, $1 ) if $v =~ /^DAY:(-?\d+)$/;
+            }
+            my ($sql) = eval { $report->prep_report( [ @{ $r->{names} } ], [ @{ $r->{values} } ], { run_type => 'foreground' } ) };
             if ($@) {
                 $res{error} = "prep_report: $@";
             } else {

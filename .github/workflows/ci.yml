@@ -33,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # The latest release of each Koha series the reports are checked against. Update when Koha releases.
-        koha: [v23.11.15-1, v24.05.16-1, v24.11.21-1, v25.05.16-1, v25.11.10-1, v26.05.05-1]
+        koha: [v23.11.15-1, v24.05.16-1, v24.11.21-1, v25.05.16-1, v25.11.10-1, v26.05.05-1, v26.11.00-1]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
