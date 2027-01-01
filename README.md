@@ -9,6 +9,12 @@ Every report is checked by running it through Koha's own report engine before ea
 [![Tested on Koha 26.11](https://img.shields.io/badge/tested%20on-Koha%2026.11-2ea44f)](TESTED.md)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
+**No SQL needed:** build a report in your browser with the [Koha SQL report generator](https://kohasolutions.com/koha-tools/sql-report-generator), or read the [guide to Koha SQL reports](https://kohasolutions.com/knowledge-base/koha-sql-reports).
+
+![The Koha SQL report generator: a report about current loans chosen on the left, its SQL on the right](docs/sql-report-generator.png)
+
+*The generator: choose what the report is about, and copy the SQL into Koha.*
+
 ## Who this is for
 
 - Librarians and Koha administrators who need numbers from Koha that the built-in reports do not give.
